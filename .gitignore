@@ -1,0 +1,11 @@
+.DS_Store
+.claude/
+*.aux
+*.log
+*.blg
+*.bbl
+*.toc
+*.out
+*.synctex.gz
+*~
+papers/*-page*.pdf

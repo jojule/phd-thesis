@@ -1,0 +1,338 @@
+
+\label{wavelet}
+
+The purpose of this chapter is to give the reader a quick summary on the wavelet transforms used by the algorithms presented in this thesis. The chapter is not a general introduction to the theory behind linear expansions and wavelet functions, instead the goal is only to summarize the concepts that are necessary for understanding the structure of the transformed image data and algorithms for coding it. 
+While the material of this section has been collected from various sources using diverse notation conventions, the representation has been unified in order to be able to provide a consistent summary without going into unnecessary details. For more detail and theory behind the concepts presented, references to literature are given. 
+
+\section{Basis for linear expansions}
+
+This section introduces the basic linear expansion of discrete signals that is needed for computing the wavelet transforms. Furthermore some properties of the signals and expansions are defined here because they are needed for explaining the wavelet transforms later in this chapter.
+
+\emph{Hilbert space of square-summable sequences} $l_2(\mathcal{Z}) \subset \mathcal{C}^{\infty}$ is a set of all infinite-dimensional vectors $x$, that satisfy the norm constraint $\langle x,x \rangle < \infty$,
+where notation $\langle u ,v \rangle$ stands the dot product defined as  $\sum_{n \in \mathcal{Z}} u[n] v[n]$.
+ A \emph{linear expansion} \cite{vk:wavelet} of a discrete signal $x \in l_2(\mathcal{Z})$ can be formulated as
+\begin{equation}
+\label{wavelet/linearexpansion}
+x[n] = \sum_{k \in \mathcal{Z}} X[k] \varphi_k [n],
+\end{equation}
+where the set of vectors $\{ \varphi_k | \varphi_k \in l_2(\mathcal{Z}) \land k \in \mathcal{Z}\} $ is called the basis of the expansion and vector $X$ contains the expansion coefficients corresponding to the original signal. It is said that the basis is \emph{complete} for the space $S$ if all signals  $x \in S$ can be expanded as defined by equation (\ref{wavelet/linearexpansion}). It can be shown that for each complete basis there exists a dual set $\{ \tilde{\varphi}_k |\tilde{\varphi}_k \in l_2(\mathcal{Z}) \land k \in \mathcal{Z}\} $ that can be used to compute the transformed signal $X \in l_2(\mathcal{Z})$ as
+\begin{equation}
+\label{wavelet/transform}
+X[k] = \sum_{n \in \mathcal{Z}}   \tilde{\varphi}_k[n] x[n].
+\end{equation}
+
+It is said the basis $\{ \varphi_k \} $ is \emph{orthogonal} if for all $i,j (i \ne j)$ it holds: $\langle \varphi_i, \varphi_j \rangle = 0$. Furthermore, if the \emph{norm} $\sqrt{ \langle \varphi_k, \varphi_k \rangle } = 1 $ for all $k \in \mathcal{Z}$ and $\{ \varphi_k \}$ is an orthogonal basis, it is called \emph{orthonormal}. An important property of the orthonormal basis is that for all $k\in \mathcal{Z}: \varphi_k = \tilde{\varphi}_k$ and the energy of the signal $x$ is conserved in the transform defined in equation (\ref{wavelet/transform}) :
+\begin{equation}
+\langle x,x \rangle = \langle X,X \rangle.
+\end{equation}
+
+In the field of signal compression another commonly used type of basis is \emph{biorthogonal basis}, where the set $\{\varphi_k\}$ is complete and linearly independent, but is not orthonormal. A biorthogonal  basis and its dual $\{ \tilde{\varphi}_k \}$ satisfy
+\begin{equation}
+\forall i,j \in \mathcal{Z} : \langle \varphi_i, \tilde{\varphi}_j \rangle = \delta[i-j],
+\end{equation}
+where Dirac's delta function $\delta[ i]$ is defined as $\delta[0] = 1$ and for all $i \ne 0: \delta[i] = 0$. In biorthogonal transforms, the conservation of energy is defined as
+\begin{equation}
+\langle x,x \rangle =  \langle X,\tilde{X} \rangle,
+\end{equation}
+where $\tilde{X}[k] = \langle \varphi_k,x \rangle$ and $X[k] = \langle \tilde{\varphi}_k,x \rangle$.
+
+In most signal compression applications, the dimensionality $d$ of signal vector $x \in S \subset l_2(\mathcal{Z})$ can be large, because the dimension corresponds directly to the number of samples in the signal. If each sample of the signal $x$ is represented with $b$ bits, the size $|S|$ of the space is $2^{bd}$. When a transformation is used to map all signals $x \to X \in \tilde{S}$ and if no information is lost in the transform, $|S| \le |\tilde{S}|$. If the number of bits needed to represent each element of the transformed signal $X$ is $B$, the dimension of the transformed signal is $D \ge \log_{2^B} |S| = db/B$. From equation (\ref{wavelet/linearexpansion}) it can be seen that the number of base vectors $\varphi_k$ equals to $D$ each having $d$ elements. Because of the large number of base vectors, the transformation is practical only if the base vectors $\varphi_k$ can be easily computed during the transform process.
+
+\section{Wavelet transform}
+
+This section briefly introduces wavelet-functions and show how they are used for constructing the transforms for infinite discrete 1D-signals. First an example of a simple transform is given and later it is shown how filter banks can be used for transforming signals iteratively. Finally the wavelet filters, used by the new coding algorithms described in this work, are given. The complete wavelet transforms can implemented when the filtering equations and the filter coefficients are combined with the details on boundary handling and two-dimensional extensions described later in this chapter.
+
+Wavelets \cite{vk:wavelet,wavelet-introbook,Ten-Lectures-on-Wavelets} are a class of functions that can be used as a basis for a linear expansion with good localization both in space and scale. A discrete wavelet basis $\{ \varphi_{a,b} \in l_2(\mathcal{Z})  \}$ can be constructed from a finite \emph{mother wavelet} function $\varphi \in l_2(\mathcal{Z})$ by modulation ($a$) and translation ($b$) as 
+\begin{equation}
+\label{wavelet/mother}
+\varphi_{a,b} [n] = \frac{1}{\sqrt{a}} \varphi \left[ \left\lfloor \frac{n-b}{a} \right\rfloor \right].
+\end{equation}
+
+\begin{figure}[tbp]
+\begin{center}
+\begin{tabular}{c|c c c}
+ $X[a,b] \varphi_{a,b}$ & $a=1$ & $a=2$ & $a=4$ \\
+ \hline
+\begin{minipage}[c]{2cm} $b=0$ \end{minipage} &
+\begin{minipage}[c]{3cm} \includegraphics[width=3cm]{wavelet/haarexample/plot-Xv10} \end{minipage}&
+\begin{minipage}[c]{3cm} \includegraphics[width=3cm]{wavelet/haarexample/plot-Xv20} \end{minipage}&
+\begin{minipage}[c]{3cm} \includegraphics[width=3cm]{wavelet/haarexample/plot-Xv40} \end{minipage} \\
+\begin{minipage}[c]{2cm} $b=2$ \end{minipage} &
+\begin{minipage}[c]{3cm} \includegraphics[width=3cm]{wavelet/haarexample/plot-Xv12} \end{minipage} & & \\
+\begin{minipage}[c]{2cm} $b=4$ \end{minipage} &
+\begin{minipage}[c]{3cm} \includegraphics[width=3cm]{wavelet/haarexample/plot-Xv14} \end{minipage} &
+\begin{minipage}[c]{3cm} \includegraphics[width=3cm]{wavelet/haarexample/plot-Xv24} \end{minipage}  & \\
+ \begin{minipage}[c]{2cm} $b=6$ \end{minipage} &
+\begin{minipage}[c]{3cm} \includegraphics[width=3cm]{wavelet/haarexample/plot-Xv16} \end{minipage} & & \\
+\end{tabular}
+\caption{Haar expansion of signal $x = (-2,5,5,0,-9,1)^\top$ to different components.}
+\label{wavelet-he1}
+\end{center}
+\end{figure}
+
+The \emph{Haar} wavelet basis can be defined with equation (\ref{wavelet/mother}) where the mother wavelet is 
+\begin{equation}
+\label{wavelet/haar-mother}
+\varphi [n] = \left\{ \begin{array}{ll}
+\frac{1}{\sqrt{2}} & \textrm{if $n=0$} \\
+-\frac{1}{\sqrt{2}} & \textrm{if $n=1$} \\
+0 & \textrm{otherwise.} \\
+\end{array} \right. 
+\end{equation}
+The orthonormal basis defined by the mother function $\varphi$ is $ \{ \varphi_{2^i,j2^i} | i,j \in \mathcal{Z} \}$.
+It can be shown that this basis spans the space $S \subset l_2(\mathcal{Z})$ of signals $x \in S$ for which $\sum_{n \in \mathcal{Z}} x[n] = 0$. An example of linear expansion for signal $x = (-2,5,5,0,-9,1)^\top$ is shown in Figures \ref{wavelet-he1} and \ref{wavelet/he2}.
+
+\begin{figure}[tbp]
+\begin{center}
+\begin{tabular}{c|c}
+Function & Signal \\
+\hline
+\begin{minipage}[c]{5cm} $x$ \end{minipage} & 
+\begin{minipage}[c]{5cm} \includegraphics[width=5cm]{wavelet/haarexample/plot-x} \end{minipage} \\
+\begin{minipage}[c]{5cm} $x-\sum_{a \ge 4, b \in \mathcal{Z}} X[a,b] \varphi_{a,b} $ \end{minipage}&  
+\begin{minipage}[c]{5cm} \includegraphics[width=5cm]{wavelet/haarexample/plot-x-Xv40} \end{minipage}\\
+\begin{minipage}[c]{5cm} $x-\sum_{a \ge 2, b \in \mathcal{Z}} X[a,b] \varphi_{a,b} $  \end{minipage}& 
+\begin{minipage}[c]{5cm} \includegraphics[width=5cm]{wavelet/haarexample/plot-x-Xv24}  \end{minipage}\\
+\begin{minipage}[c]{5cm} $x-\sum_{a \ge 1, b \in \mathcal{Z}} X[a,b] \varphi_{a,b} $  \end{minipage}& 
+\begin{minipage}[c]{5cm} \includegraphics[width=5cm]{wavelet/haarexample/plot-x-Xv16} \end{minipage} \\
+\end{tabular}
+\caption{Different iterations for Haar expansion of signal $x = (-2,5,5,0,-9,1)^\top$. It can be seen how the different frequency components of the signal $x$ are separated by iteratively substracting them from the signal starting from the lowest frequencies. Finally, when all the frequency components are summed together, the original signal is perfectly reconstructed as shown in the last image.}
+\label{wavelet/he2}
+\end{center}
+\end{figure}
+
+In order to expand the Haar basis to cover any discrete signal $x[n] \in l_2(\mathcal{Z})$ for which $\sum_{n \in \mathcal{Z}} x[n]$ is not constrained to be  $0$, another definition of Haar is used:
+\begin{equation}
+\label{wavelet/haar-basis}
+\begin{array}{rcl}
+\varphi_{2k} [n] &=& \left\{ 
+\begin{array}{ll}
+\frac{1}{\sqrt{2}} & \textrm{if $n \in \{2k, 2k+1\}$} \\
+0 & \textrm{otherwise} \\
+\end{array} \right. 
+   \\
+\varphi_{2k+1} [n] & = & \left\{ 
+\begin{array}{ll}
+\frac{1}{\sqrt{2}} & \textrm{if $n=2k$} \\
+-\frac{1}{\sqrt{2}} & \textrm{if $n=2k+1$} \\
+0 & \textrm{otherwise} .\\
+\end{array} \right. 
+\end{array} 
+\end{equation}
+For this definition of basis functions, one can define the transform as
+\begin{equation}
+\label{wavelet/haar-transform}
+\begin{array}{rcccl}
+X[2k] & = & \langle \varphi_{2k},x \rangle &=& \frac{1}{\sqrt{2}} (x[2k] + x[2k +1]) \\
+X[2k+1] & = & \langle \varphi_{2k+1},x \rangle &=& \frac{1}{\sqrt{2}} (x[2k] - x[2k +1])
+\end{array}
+\end{equation}
+and the corresponding inverse transform as
+\begin{equation}
+x[n] = \sum_{k\in \mathcal{Z}} X[k] \varphi_k[n].
+\end{equation}
+The transform (\ref{wavelet/haar-transform}) using the basis (\ref{wavelet/haar-basis}) defined above analyzes the signal $x[n]$ in one scale, whereas the basis defined with equation (\ref{wavelet/mother}) from the mother function (\ref{wavelet/haar-mother}) analyzes the signal in multiple scales. However, the transform (\ref{wavelet/haar-transform}) can be easily extended to multi-resolution analysis by recursively applying the same transform to the \emph{low frequency component} $y_0[k] = X[2k]$ of the transform result. The frequency components are computed iteratively as follows:
+\begin{equation}
+\label{wavelet/recursion}
+\begin{array}{rcl}
+y^{(i)}_1[k] &=& \langle \varphi_{2k+1}, y_0^{(i-1)} \rangle \\
+y^{(i)}_0[k] &=& \langle \varphi_{2k}, y_0^{(i-1)} \rangle ,
+\end{array}
+\end{equation}
+where $y^{(0)}_0[k] = y_0[k] = X[2k]$ and $y^{(0)}_1[k] = y_1[k] = X[2k+1]$. 
+
+The iteration results  $y^{(0)}_1, y^{(1)}_1, \dots, y^{(M)}_1$ and $y^{(M)}_0$ are called the \emph{bands} or the \emph{components} of the signal decomposition analyzing the signal in $M+1$ scales. Furthermore $y^{(M)}_0$ is the \emph{low-frequency} or \emph{scaling component} and $y^{(0)}_1, y^{(1)}_1, \dots, y^{(M)}_1$ are the \emph{high-frequency components} of the signal listed from the highest to lower frequencies. It should be noted that the components $y^{(0)}_0, y^{(1)}_0, \dots, y^{(M-1)}_0$ need not be stored in signal compression applications, because they can be reconstructed iteratively from the other frequency components. This is done iteratively by reconstructing each of the  low frequency components $y^{(i)}_0$from the already known components $y^{(i+1)}_0$ and $y^{(i+1)}_1$ by reversing the iteration step defined by the equation (\ref{wavelet/recursion}).
+
+An implementation of the transform can be created with \emph{filter banks}. The idea is to use a \emph{low pass filter} $h_0[n]$ and a \emph{high pass filter} $h_1[n]$ for computing the transform result $X[k]$ as a convolution of the \emph{analysis filters} with the original signal $x[n]$:
+\begin{equation}
+\label{wavelet/convolution}
+\begin{array}{rcccccl}
+y_0[k] & = &X[2k] & = & h_0[2k] * x[2k] & = & \sum_{l \in \mathcal{Z}} h_0[2k-l] x[l] \\
+y_1[k] & = &X[2k+1] & = & h_1[2k] * x[2k] & = & \sum_{l \in \mathcal{Z}} h_1[2k-l] x[l] .
+\end{array}
+\end{equation}
+The analysis filters can be formed from the basis functions by inverting the time:
+\begin{equation}
+\begin{array}{rcl}
+h_0[n] = \varphi_0[-n] \\
+ h_1[n] = \varphi_1[-n]  .
+\end{array}
+\end{equation}
+
+For the transformation defined by the equation (\ref{wavelet/haar-transform}), the analysis filters are
+\begin{equation}
+\label{wavelet/haar-filters}
+\begin{array}{rcl}
+h_0 [n] &=& \left\{ 
+\begin{array}{ll}
+\frac{1}{\sqrt{2}} & \textrm{if $n \in \{-1,0\}$} \\
+0 & \textrm{otherwise} \\
+\end{array} \right. 
+   \\
+h_1 [n] & = & \left\{ 
+\begin{array}{ll}
+\frac{1}{\sqrt{2}} & \textrm{if $n=0$} \\
+-\frac{1}{\sqrt{2}} & \textrm{if $n=-1$} \\
+0 & \textrm{otherwise} .\\
+\end{array} \right. 
+\end{array} 
+\end{equation}
+Applying these filters to equation (\ref{wavelet/convolution}) leads back to the earlier definition (\ref{wavelet/haar-transform}) of the transform. 
+
+One of the most frequently used orthonormal bases for multi-resolution analysis is defined by \emph{Daubechie's family of orthonormal wavelet mother functions} \cite{vk:wavelet}. The filters used to implement discrete wavelet transform for this family are constructed by iteratively solving roots for polynomial function that defines the filters \cite{vetbib71,vetbib73}. The length of the filtering functions depend on the number of iterations used. For an example, the coefficients for Daubechies low-pass filters $h_0^{(D_4)}$ and  $h_0^{(D_6)}$ of lengths 4 and 6 respectively are
+\begin{equation}
+h^{(D_4)}_0  = 
+\left(
+\begin{array}{c}
+0.48296291 \\
+0.8365163 \\
+0.22414386\\
+-0.129409522
+\end{array}
+\right) 
+\end{equation}
+and
+\begin{equation}
+h^{(D_6)}_0 = 
+\left(
+\begin{array}{c}
+0.33267 \\
+0.806891 \\
+0.459877\\
+-0.135011 \\
+-0.08544 \\
+0.03522
+\end{array}
+\right) .
+\end{equation}
+The corresponding high-pass filters for an orthonormal Daubechies filter bank can be computed as
+\begin{equation}
+h_1[n] = (-1)^n h_0[-n+L-1],
+\end{equation}
+where $L$ is the length of the low-pass filter. The wavelet transform can be then computed by recursive convolutions as shown in the equations (\ref{wavelet/recursion}) and (\ref{wavelet/convolution}).
+
+A popular basis for wavelet transforms used in lossy compression applications is often shortly called as B9/7. The name refers to a \emph{biorthogonal Daubechies wavelet basis} where the lengths of the low- and high-pass analysis filters $h^{(B_{97})}_0$ and $h^{(B_{97})}_1$ are 9 and 7 respectively. These filters provide a very efficient representation for natural images while being relatively short. Both filters are symmetric, so that these filters are defined by the means of a filters: 
+\begin{equation}
+h'^{(B_{97})}_0 = 
+\left(
+\begin{array}{c}
+0.852699 \\ 0.377403 \\ -0.110624 \\ -0.023849 \\ 0.037829
+\end{array}
+\right)
+\end{equation}
+and
+\begin{equation}
+h'^{(B_{97})}_1 = 
+\left(
+\begin{array}{c}
+ 0.788485 \\ -0.418092 \\ -0.040690 \\  0.064539 \\ 0
+\end{array}
+\right),
+\end{equation}
+where $\forall n \in \{ -4, -3, \dots, 3, 4  \} : h^{(B_{97})}_i[n]= h'^{(B_{97})}_i [|n|]$.
+
+Because of the biorthogonality, the \emph{synthesis filters} $g^{(B_{97})}_0$ and $g^{(B_{97})}_1$, that are used to compute the inverse transform, can be calculated from the analysis filters as
+\begin{equation}
+\begin{array}{rcl}
+g^{(B_{97})}_0 [n] & = &  (-1)^n h^{(B_{97})}_1 [n] \\
+g^{(B_{97})}_1 [n] & = &  (-1)^n h^{(B_{97})}_0 [n]  .
+\end{array}
+\end{equation}
+
+\section{Boundary handling for finite signals}
+
+The transforms above discuss only the case where the discrete signal $x$ belongs to an infinite-dimensional space $l_2(\mathcal{Z})$. If the impulse response is short for the filters used to implement the recursive transform, the finite-dimensional signal $x' \in \mathcal{R}^N$ can be transformed by constructing an infinite-dimensional signal $x$ from $x'$ with \emph{zero padding}: 
+\begin{equation}
+x[n] = \left\{
+\begin{array}{ll}
+x'[n] & \textrm{if $0 \le n < N$}  \\
+0  &  \textrm{otherwise} .
+\end{array}
+\right.
+\end{equation}
+
+The problem with zero-border handling is that when the filter length is longer than 2, the transformed signal $X$ might contain non-zero elements outside the original range $(0,N-1)$ of $x'$. This signal growth happens on each iteration in recursive transforms. As the purpose of signal compression is to represent the signal with as few bits as possible, it is not feasible to store the additional elements of the transformed signal $X$, that are required for reconstruction of the original signal.
+
+A strategy for constructing a transform where the length of the signal does not grow is called \emph{circular convolution}. There the transform is done with an infinite-dimensional signal $x$ formed from the finite-dimensional signal $x'$ as
+\begin{equation}
+x[n] = x'[\textrm{$n$ mod $N$}].
+\end{equation}
+The transform results in a periodic transformed signal $X$ with the period $N$. A weakness of the circular signal border handling is that it might introduce a discontinuation point on the signal border. This should be avoided in signal compression applications, because the signal discontinuities appear as large coefficients on high-frequency bands of the transformed signal.
+
+If the filter is symmetric, it is possible to extend the original signal $x'$ with \emph{symmetric extension}  \cite{cc-phd-ref-6}. Symmetric extension of $x'$ is calculated by mirroring the signal on the borders to construct the corresponding infinite signal $x$. The details of the mirroring depend on the length of the filters used, the signal length of $x'$ and whether we are considering the analysis or synthesis filter banks. Mirroring does not introduce harmful discontinuities to the signal and is thus a preferable extension used for signal compression applications. 
+
+Mirroring of the signal borders can be done either as \emph{whole point} extension or as \emph{half point} extension \cite{Cphd99}. The whole point extension of a signal $x' \in \mathcal{R}^N$ is defined as
+\begin{equation}
+x[n] =
+\left\{
+\begin{array}{ll}
+x[-n]  &   \textrm{if } n<0 \\
+x'[n]  &   \textrm{if } 0 \le n < N \\
+x[2N-n-2]  &   \textrm{if } n \ge N 
+\end{array}
+\right.
+\end{equation}
+and the half point extension is defined as
+\begin{equation}
+x[n] =
+\left\{
+\begin{array}{ll}
+x[-n-1]  &   \textrm{if } n<0 \\
+x'[n]  &   \textrm{if } 0 \le n < N \\
+x[2N-n-1]  &   \textrm{if } n \ge N  . 
+\end{array}
+\right.
+\end{equation}
+The difference between whole and half point extensions is whether the coefficient on the border is duplicated when creating the signal extension by mirroring or not. 
+
+In the common case of the B9/7 wavelet transform with an even length signal \cite{original-article-with-b97-extensions}, the whole point extension is used for the analysis as well as for the synthesis of the left border in low pass filtering and for synthesis of the right border in high pass filtering. The half point extension is used for the synthesis of the right border in low pass filtering and for synthesis of the left border in high pass filtering. 
+
+\section{Two-dimensional signal decomposition}
+
+One-dimensional discrete wavelet transformations are directly extensible to two-dimensional discrete signals by using matrices for signal representation instead of vectors \cite{lee96image}. For implementation efficiency and complexity reasons the most popular approach for constructing a multi-resolution representation of an image is to apply one-dimensional wavelet filtering for the columns and the rows of the image. 
+
+One of the most frequently used two-dimensional signal decompositions is the \emph{dyadic split decomposition}  \cite{vk:wavelet} that is also called the \emph{Mallat decomposition} or the \emph{octave-band decomposition}. The dyadic split decomposition is very effective for natural images and is selected to be used in the coding algorithms presented in this work. Another popular two-dimensional signal decomposition used with natural images is wavelet packet decomposition that can be seen as a generalization of the dyadic split decomposition \cite{cw-eba,sc-fsa}.
+
+The dyadic split decomposition with $L$ levels can be computed for an image $z \in \mathcal{R}^{W \times H}$ with the following algorithm:
+\begin{itemize}
+\item For all $l \in \{ 0, \dots, L-1 \}$
+  \begin{itemize}
+   \item For all $r \in \{ 0, \dots, H/2^l-1 \}$
+     \begin{itemize}
+        \item Transform $x = [z_{0,r}, \dots, z_{W/2^l-1,r}]^\top \to \{y_0,y_1\}$ as defined in equation (\ref{wavelet/convolution}).
+        \item For all $i \in \{ 0, \dots, W/2^{l+1}-1 \}$ : 
+        \begin{itemize}
+	        \item $z_{i,r} \leftarrow y_0[i]$
+	        \item $z_{i+W/2^{l+1}-1,r} \leftarrow y_1[i]$
+        \end{itemize}
+     \end{itemize}
+   \item For all $c \in \{ 0, \dots, W/2^l-1 \}$
+     \begin{itemize}
+        \item Transform $x = [z_{c,0}, \dots, z_{c,H/2^l-1}]^\top \to \{y_0,y_1\}$ as defined in equation (\ref{wavelet/convolution}).
+        \item For all $i \in \{ 0, \dots, H/2^{l+1}-1 \}$ :
+        \begin{itemize}
+	        \item $z_{c,i}  \leftarrow y_0[i]$
+	        \item $z_{c,i+H/2^{l+1}-1} \leftarrow y_1[i]$,
+        \end{itemize}
+     \end{itemize}
+   \end{itemize}
+\end{itemize}
+where $L$ is the number of iteration levels used.
+
+The goal of the dyadic split decomposition is to separate the image bands that analyze the image in different resolutions and have minimal correlation. The organization of the bands is illustrated in Figure \ref{wavelet/mallatpyramid}. The bands can be divided into three orientation pyramids A, B and C storing the vertical, horizontal and diagonal high frequency details of the image correspondingly. The bottom levels of the pyramids store the highest frequencies and each of the upper levels store the details with half the frequency compared to the level immediately below it. This way, the wavelet coefficients stored in the same spatial location of different orientation pyramids describe the same spatial location in the original image. In natural images, the discrete signal represents samples from a continuous and fairly smooth light intensity function and thus the energy of high frequency details is generally much lower than that of the low frequency details. Because of this and the recursive nature of the decomposition, the magnitude of the wavelet coefficients on the lower pyramid levels is generally considerably smaller than on the higher levels.
+\begin{figure}
+\begin{center}
+\includegraphics[width=12cm]{wavelet/pyramids}
+\caption{Illustration of the dyadic split decomposition. The different orientation components A, B and C are enumerated from the highest to the lowest frequency components. The low frequency component is denoted with S.}
+\label{wavelet/mallatpyramid}
+\end{center}
+\end{figure}
+\begin{figure}
+\begin{center}
+\includegraphics[width=6cm]{wavelet/spatialdomainexample}
+\includegraphics[width=6cm]{wavelet/waveletdomainexample}
+\caption{Example of dyadic split decomposition. The image on the left is transformed with 4-level dyadic split decomposition using an orthonormal Daubechies wavelet filter \cite{vk:wavelet}. For illustrative purposes, the transformation result on the right is presented in logarithmic scale.}
+\label{wavelet/transformexample}
+\end{center}
+\end{figure}
+

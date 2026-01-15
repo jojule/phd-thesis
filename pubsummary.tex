@@ -1,0 +1,161 @@
+
+The thesis constitutes of five publications: The first two publications introduce new techniques for \emph{limiting distortion} in embedded lossy wavelet compression methods. The third publication introduces a simple new method for \emph{coefficient prediction and coding using contexts}. The fourth publication introduces an advanced new method for \emph{coding the wavelet coefficients by clustering of context space}. The final paper introduces a new \emph{method for clustering using a distributed self-adaptive genetic algorithm}. 
+
+This chapter outlines the contents of the included articles. A brief performance comparison of the described algorithms with standard compression algorithms is given in the end of the chapter. The included publications are:
+
+\begin{enumerate}
+\item Antero J\"arvi, Joonas Lehtinen and Olli Nevalainen, {\bf Variable quality image compression system based on SPIHT}, Signal Processing: Image Communications,  vol. 14, pages 683--696, 1999.
+\item Joonas Lehtinen, {\bf Distortion limited wavelet image codec}, Acta Cybernetica, vol. 14, no. 2, pages 341--356, 1999.
+\item Joonas Lehtinen, {\bf Predictive depth coding of wavelet transformed images}, Proceedings of SPIE: Wavelet Applications in Signal and Image Processing, vol. 3813, no. 102, Denver, USA, 1999.
+\item Joonas Lehtinen and Juha Kivij\"arvi, {\bf Clustering context properties of wavelet coefficients in automatic modelling and image coding}, Proceedings of IEEE 11th International Conference on Image Analysis and Processing, pages 151--156, Palermo, Italy, 2001.
+\item Juha Kivij\"arvi, Joonas Lehtinen and Olli Nevalainen, {\bf A parallel genetic algorithm for clustering}, in Kay Chen Tan, Meng Hiot Lim, Xin Yao and Lipo Wang (editors), \emph{Recent Advances in Simulated Evolution and Learning}, World Scientific, Singapore, 2004 (to appear).
+\end{enumerate}
+
+\section{Variable quality image compression system based on SPIHT}
+
+The SPIHT algorithm \cite{SPIHT} outlined in chapter \ref{codecs} provides an efficient compression system that produces an embedded bit stream. A new \emph{variable quality compression system based on SPIHT} (vqSPIHT) is presented. The system supports marking a region of interest (ROI) in the image as a list of rectangles and to preserve more details on those regions. This is achieved by selecting a point in the embedded bit stream after which only bits contributing to the details on the ROI are included in the final image.
+% Ei liity asiaan ?
+% Later methods \cite{askelof2002,ccja2000,atsumi98} for variable quality compression include 
+% scaling of wavelet coefficients before quantization and tiling image to different quality 
+% regions before transformation.   
+
+An application of the vqSPIHT compression system to \emph{mammography image coding} is given. In most medical imaging applications, it is necessary to preserve the diagnostic quality of the compressed images, that is, to guarantee that no details contributing to the diagnosis are lost. When the mammogram images are coded with SPIHT, the most easily lost  diagnostically important details are the microcalcifications. The microcalcifications often occur in groups and the size of each microcalcification  can be only a few pixels. The compression system must preserve the exact shapes and locations of the microcalcifications, as they are important in the diagnosis of breast cancer. We integrate an \emph{automatic microcalcification detection algorithm} \cite{dbd:segment} to vqSPIHT in order to construct the ROI  automatically for compression of mammogram images. This compression system achieves considerably better compression efficiency than SPIHT, when both algorithms are constrained to be diagnostically lossless. After publishing this, other studies \cite{regionbasedwaveletcoding,dig_mammography_tr} have agreed that variable quality compression systems can be more suitable to mammography compression than traditional lossy compression. 
+
+The original SPIHT algorithm uses three lists for maintaining sorting state information during the compression. When compressing high-resolution images, such as mammograms, the memory consumption of a straightforward implementation for SPIHT is very high. We present a new \emph{memory efficient implementation} of the algorithm by modifying it to use matrices for state maintenance during sorting. The memory requirements of matrix based vqSPIHT are less than half of the memory requirements for original SPIHT. Later similar reduced memory implementation of SPIHT have been published \cite{list-spiht}.
+
+\section{Distortion limited wavelet image codec}
+
+In this paper a \emph{new EZW based wavelet coding scheme is introduced}. 
+We refer to the new coding scheme with name \emph{Distortion
+Limited Wavelet Image Codec} (DLWIC). The codec is designed to be
+\emph{simple to implement}, \emph{fast} and have \emph{modest memory
+requirements}. It is also shown, how the \emph{distortion of the result can be
+calculated while progressively coding} a transformed image, if the
+transform is unitary. 
+
+EZW exploits spatial inter-band correlations of the wavelet
+coefficient magnitudes by coding the bit-planes of the coefficient
+matrix in a hierarchical order. The order is defined by a quad-tree
+structure where the completely zero subtrees (zerotrees) can be
+represented by only one symbol. In DLWIC the correlations between
+different orientations are also taken into account by binding together
+the coefficients on three different orientation bands in the same
+spatial locations. The maximum absolute values of the coefficients in
+all subtrees are stored in a \emph{two-dimensional heap structure}. This allows
+the coder to test the zerotree property of a subtree with only one
+comparison. A binary arithmetic coder with multiple separate
+probability distributions (states) is used  to reach compression
+performance that is similar to the previously known EZW variants. 
+
+A wavelet transform is used to construct an octave
+band composition. The value of the  square error (SE) is updated in the
+compression process. We start by calculating the initial SE as the
+total energy of  the image and decrease it while bits are sent
+according to the information content of the bits. For every bit sent, the
+change in SE of the image is defined by the difference between the predictions for the coefficient  before and after the bit is sent. Calculations can
+be implemented efficiently with table lookups. This has the advantage
+that we know the MSE of the final decompressed image already in the
+coding phase and \emph{can stop the transmission of bits when an
+acceptable distortion level is reached}. 
+
+The efficiency of the DLWIC is compared to an advanced EZW variant
+and the industry standard JPEG using a set of test images. An
+estimation on speed and memory requirements of the DLWIC algorithm are made.
+
+A simplified implementation of the DLWIC algorithm was published as \emph{
+GNU Wavelet Image Codec} (GWIC) \cite{gwic} that does not include distortion control 
+features, but adds support for color images. Because of the simplicity of DLWIC and the availability of the implementation, it has been used as a basis for various projects \cite{self-organizing-image-fields,jwic,gwic-els}, including a wavelet-based video codec \cite{gwic-video}, a mobile thin-client \cite{gwic-turkistany}, a low-power embedded system \cite{gwic-power-aware}.
+
+\section{Predictive depth coding of wavelet transformed images}
+
+ In this paper, a new \emph{prediction based method for lossy wavelet image compression} is presented. It uses dependencies between the subbands of different scales as do the more complex tree-based coding methods. Furthermore, the compression method uses dependencies between spatially neighbouring coefficients on a subband and between subbands representing different orientations on the same scale. Despite of its simpicity, the prediction based method achieves good compression performance.
+
+Coding of octave band composition created by biorthogonal 9-7 wavelet transform is straightforward. The coefficients of the transformed image are quantized with a simple uniform scalar quantizer. For each quantized coefficient that is not zero, the sign and the significant bits are coded. In addition to these, the decompressor must know the number of coded bits for each coefficient, which we call the depth. The \emph{depth of each coefficient is predicted from nine related coefficient depths using a linear predictor} and the prediction error is then coded using arithmetic coding.  
+
+The linear predictor uses six known spatial neighbors of the coefficient, two other coefficients on the same level (scale) and spatial location, but on different subbands and the coefficient on the previous level in the same location. The weights for the linear predictor are approximated adaptively during the compression.
+
+The compression method is tested with a standard set of images and the results are compared with SFQ, SPIHT, EZW and context based algorithms. The compression performance of PDC is found to be comparable with compared methods, which shows that simple linear predictors can be used for wavelet coefficient modeling. 
+
+\section{Clustering context properties of wavelet coefficients in automatic modelling and image coding}
+
+\label{acpc}
+
+A \emph{new method for modeling and coding wavelet coefficients by clustering} is proposed. The method shows how any properties calculated from the coding context can be used for modeling the probability distribution of the coefficient being coded. 
+
+The coding system first transforms the image using a wavelet based transform. Then, \emph{optimal coding parameters $(\Delta, W, C)$ meeting the given target bit-rate are iteratively searched}. Symbol $\Delta$ stands for the scalar quantization step size, $W$ is the set of weights for the context and $C$ is the set of the cluster centroids that define the partitioning. The iteration process alternates between finding a suitable  $\Delta$ for the clustering $C$ found in the previous iteration and constructing new clustering for a given $\Delta$. A formula for calculating the weights $W$ is given. 
+The coefficient is modeled by selecting the cluster centroid nearest to the weighted context parameters of the coefficient and using the probability model connected to that cluster for entropy coding.  
+The coefficients are quantized using \emph{rate distortion quantization} \cite{Cphd99}  and finally coded using an arithmetic coder.
+
+The coding system is tested against the state of the art methods \cite{SPIHT,CA97,SFQ} with a simple set of context properties. The coding efficiency of the system matches the state of the art methods, but the implementation of the proposed iterative optimizer is fairly complex and slow. Because the framework is fully self-adaptive, it can be used as a research tool for testing the efficiency of different selections for context properties.   
+
+\section{Clustering by a parallel self-adaptive genetic algorithm}
+
+The quality of a clustering solution is critical for compression performance in  context classification based wavelet image compression. We describe a new \emph{algorithm for finding high-quality clustering solutions}. The algorithm utilizes \emph{self-adaptive genetic algorithms for solution optimization} and a new \emph{island model for parallelization}.
+
+The \emph{self-adaptive genetic algorithm for clustering} (SAGA) \cite{saga} is based on \emph{individual level self-adaptation} \cite{aecsurvey,ga-three-match}, where each individual consists of a solution candidate for the problem  and a set of \emph{strategy parameters}. The candidate solution includes both the cluster centroids and the individual to cluster mapping. The strategy parameters include the \emph{cross-over method}, the \emph{mutation probability} and the \emph{noise range} used in the mutations. The actual genetic optimization algorithm is fairly similar to the algorithm described in Chapter \ref{genetic-algos}.
+
+The parallel SAGA (parSAGA) algorithm uses the \emph{island parallelization model} \cite{tomassini99parallel}, where a number of genetic algorithms run independently but communicate with each other. This simulates a biological model where separate populations live on geographically remotely located islands and occasionally send individuals to other islands. To easily control the process centrally, we implement the island model by using a common so-called \emph{genebank}, where all the islands can send their individuals and receive new individuals. The probability of each individual for traveling from an island to another is controlled by a  island topology model where the locations of the islands on a two-dimensional virtual sea are taken into account and the moving to one direction can be favored over another. 
+
+Two new \emph{statistical measures are proposed} for the island model and the algorithm is tested with different parameters against other algorithms. The tests show that both SAGA and parSAGA algorithms outperform the compared algorithms when solving hard problems. While the quality of the solutions produced both by SAGA and parSAGA algorithms are equal, the distribution model of the parSAGA algorithm allows the solutions to be achieved faster. 
+
+\section{Performance comparison}
+
+The goals of the compression algorithms summarized in the previous sections vary: The first two algorithms (vqSPIHT and DLWIC) demonstrate how to add quality control features into an embedded wavelet coder and the latter two (PDC and ACPC) show how the scalar and vector quantization can be applied to wavelet image coding. While the compression performance has not been a high priority goal, it is important  to achieve an acceptable compression performance when adding new features.
+
+The Figures \ref{pubsummary/performance-barbara}, \ref{pubsummary/performance-goldhill}, \ref{pubsummary/performance-landscape} and \ref{pubsummary/performance-lenna} profile  the performance of several compression algorithms for a set of test images shown in Figure \ref{pubsummary/images}. For each image, the quality measured as PSNR of the decompressed image is shown for all compared algorithms with bitrates between 0 and 0.5 BPP.  The Figure \ref{pubsummary/comparison} includes magnifications of the compression results for the test image Barbara compressed with different bit-rates and algorithms.
+
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=3.9cm]{pubsummary/barbara.png}
+\includegraphics[width=3.9cm]{pubsummary/goldhill.png}
+\includegraphics[width=3.9cm]{pubsummary/lenna.png}
+\includegraphics[width=12cm]{pubsummary/landscape.png}
+\caption{Test images for compression performance comparison. From left to right the images are standard test images Barbara, Goldhill and Lenna of size $512 \times 512$. The landscape image below is of size $2048 \times 1024$. All images use 8 bits luminance resolution.  }
+\label{pubsummary/images}
+\end{center}
+\end{figure}
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=12cm]{pubsummary/compressionperformance-barbara.pdf}
+\caption{Compression performance comparison for the test image Barbara.}
+\label{pubsummary/performance-barbara}
+\end{center}
+\end{figure}
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=12cm]{pubsummary/compressionperformance-goldhill.pdf}
+\caption{Compression performance comparison for the test image Goldhill.}
+\label{pubsummary/performance-goldhill}
+\end{center}
+\end{figure}
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=12cm]{pubsummary/compressionperformance-lenna.pdf}
+\caption{Compression performance comparison for the test image Lenna.}
+\label{pubsummary/performance-lenna}
+\end{center}
+\end{figure}
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=12cm]{pubsummary/compressionperformance-landscape.pdf}
+\caption{Compression performance comparison for the test image Landscape.}
+\label{pubsummary/performance-landscape}
+\end{center}
+\end{figure}
+
+The following algorithms are included in the comparison: JPEG, JPEG 2000, SPIHT, vqSPIHT, ACPC, PDC and DLWIC. The JPEG implementation used is provided by Independent JPEG Group's libjpeg package version 6b using the default options for compression. The JPEG 2000 implementation used is the Java-based JPEG verification model version 4.1 provided by the JPEG Group with default options. The SPIHT algorithm implementation used is  provided by A. Said and W. Pearlman. Note that this version of SPIHT gives slightly better results than the original algorithm \cite{SPIHT} used for comparison in the original papers. Our variable quality SPIHT algorithm is used with empty ROI. Our clustering based context modeling algorithm here referred as ACPC is used for measuring compression performance. The compression performance calculations use a code book with 16 clusters and the context described in \cite{CA97} with zeros for unknown coefficients. PDC and DLWIC algorithms of this work use parameters described in the included publications.
+
+The compression performance of JPEG 2000, SPIHT, vqSPIHT, PDC and ACPC algorithms is fairly similar for all tested images. JPEG 2000 and ACPC consistently give the best results, but are not comparable because the ACPC implementation is an order of magnitude slower than the other algorithms tested. DLWIC gives good compression results for bit rates below 0.1 BPP, but is left behind the more complex wavelet compression algorithms with higher bit rates. The quality produced by JPEG is about 2-4dB lower PSNR than the wavelet based algorithms with the same bit rates. When the bit rate is lowered below 0.2 BPP, the quality of JPEG drops at a considerably faster pace than for wavelet-based algorithms.
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=12cm]{pubsummary/comparison.png}
+\caption{Magnifications of the compression results for the test image Barbara compressed with different bit-rates and algorithms. The images on left column are compressed with 0.05 BPP, middle with 0.1 BPP and 0.2 BPP on the right column. The algorithms tested are from top to bottom: DLWIC, PDC, ACPC, vqSPIHT, SPIHT, JPEG2000 and JPEG. Because the JPEG algorithm could not reach bit-rates under 0.1 BPP, the original image is presented instead of JPEG 0.05 BPP.}
+\label{pubsummary/comparison}
+\end{center}
+\end{figure}

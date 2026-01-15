@@ -1,0 +1,266 @@
+
+\label{codecs}
+
+This chapter introduces the transform coding concepts on which our algorithms presented in this thesis are built on. The concepts are summarized on a level of details that only gives a sufficient background knowledge for reading the thesis; for more details and results of the algorithms the reader is referred to the original publications. 
+
+First, the principles of the embedded zerotree wavelet (EZW) coding introduced by J. M. Shapiro are discussed. Then, the SPIHT sorting algorithm by A. Said and W. Pearlman, which builds on the EZW, is introduced. These two algorithms are the basis for the first two of our coding algorithms introduced later in this work. The latter two of our coding algorithms introduced in this work utilize coefficient coding contexts and prediction. A related context based coding algorithm by C. Chrysafis is described in order to help understanding these techniques. Furthermore, the basics of scalar- and vector quantization used for the prediction of the probability distribution are introduced.
+
+Finally, optimization techniques necessary for generating code books used in vector quantization are briefly discussed. These techniques are used by our fourth coding algorithm. They also lay the basis for our clustering algorithm described in the final part of this work.
+
+\section{Embedded Zerotree Wavelet coding}
+
+The \emph{embedded zerotree wavelet} (EZW) algorithm is an efficient image  coder introduced by J. M. Shapiro \cite{zerotree}. It exploits the self-similarity of the bands in the octave-band decomposition on different scales and codes the wavelet coefficients as series of successive approximations using arithmetic coding.
+
+EZW produces an \emph{embedded bit stream}, which is a bit stream where the bits are ordered by their impact to the MSE of the decoded image. This guarantees that any prefix of the resulting bit stream can be decoded into the best possible approximation of the original image with a given number of bits. This property makes it possible to meet the bit-rate or quality constraints exactly and to progressively view the image with increasing quality when receiving the coded image over a slow connection.
+ 
+\subsection{Significance maps}
+\label{codecs/significancemaps}
+ 
+When coding the scalar quantized wavelet coefficients, estimating whether each coefficient is zero or non-zero is one of the problems with large significance to the resulting bit-rate. This is emphasized  when the target coding rate is less than 1 BPP, because the value of the most coefficients must be 0.
+EZW focuses on this problem: the wavelet coefficient matrix is coded as a sequence of significance maps for different scalar quantizations. In other words, the non-quantized absolute values of the coefficients $c_j$ in octave-band decomposition are compared against a set of thresholds $\{ T_i | i\in \mathcal{N}\}$, where
+\begin{equation}
+T_i = \frac{T_0}{2^i}
+\end{equation}
+and $T_0$ is chosen so that for all $c_j : |c_j| < 2T_0$.
+
+When progressively sending better approximations of the coefficients in the octave-band decomposition, each coefficient can be in two different states: \emph{insignificant state} and \emph{significant state}. All coefficients $c_j$ with $|c_j| < T_i$ are defined to be insignificant for the current threshold $T_i$ and all the others significant. Because $T_i > T_{i+1}$ the state of the coefficients can change only from insignificant to significant state. When sending significance maps for $T_0, T_1, \dots$ sequentially, only the state changes for coefficients which have been insignificant in previously sent map must be coded.
+
+If the coefficient values are evenly distributed, the best approximation $a(c_j)$ of the coefficient $c_j$ is
+\begin{equation}
+a(c_j) = s(c_j)  \sum_{i=\mathcal{N}} b_i(|c_j|) T_i
+\end{equation}
+where the sign $s(c_j)$ of $c_j$ is defined as 
+\begin{equation}
+s(c_j) = \left\{\begin{array}{rl} 
+	1& \textrm{if }  c_j > 0 \\
+	-1 & \textrm{if } c_j < 0 \\
+	0 & \textrm{if the sign is unknown or } c_j = 0
+\end{array} \right.  
+\end{equation}
+and $b_i(c_j)$ is the significance for the unknown part of $c_j$ after $i$ comparisons:
+\begin{equation}
+b_i(c_j) = \left\{\begin{array}{rl} 
+	1& \textrm{if }  T_i \le |c_j|-\sum_{k=0}^{i-1} b_k(|c_j|) T_k \\
+	0 & \textrm{if }  T_i > |c_j|-\sum_{k=0}^{i-1} b_k(|c_j|) T_k \\
+	0.5 & \textrm{if the threshold comparison result is unknown.}
+\end{array} \right.  
+\end{equation}
+
+By combining the above definitions of $b_i(c_j)$ and $s(c_j)$ an embedded bit stream can be produced by sending $b_i(c_j)$ for each $i$ for each $j$ and also sending $s(c_j)$ after the first 1 bit sent for the corresponding coefficient $c_j$. The decoder can calculate an approximation of the octave-band decomposition coefficient for any prefix of such a bit stream by using the definition of $a(c_j)$ above.
+ 
+\subsection{Coding with zerotrees}
+
+In natural images, the absolute values of the coefficients on octave-band decomposition at high frequency bands tend to be smaller than the coefficients on the lower frequency bands. More specifically, a coefficient on a band in octave-band decomposition is likely to have a larger absolute value than the four coefficients directly "below" it on the same orientation, see the pyramid decomposition in Figure \ref{wavelet/mallatpyramid}. 
+
+EZW exploits this  phenomenon by defining that for a given threshold $T_i$, a coefficient $c_j$ is a root of \emph{zerotree} if and only if
+ \begin{equation}
+\forall c_l \in Z_j : |c_l| < T_i, 
+ \end{equation}
+ where $Z_j$ is the set of all coefficients below $c_j$ in the pyramid decomposition, including the $c_j$ itself. All coefficients in the $Z_j$ thus have the same orientation and are in the same spatial location as $c_j$ on the bands corresponding to the same or higher frequencies than the band where $c_j$ resides on. With this definition it is possible to code the insignificance state of all the coefficients in the set $Z_j$ with a single bit by marking $c_j$ to be a root of the zerotree.
+ 
+The EZW coding algorithm combines the idea of marking the zerotrees with the embedded bit stream defined in the section \ref{codecs/significancemaps}. The algorithm can be summarized as follows:
+ \begin{itemize}
+\item Set the initial threshold $T_0$ by finding the smallest $k$ for which all $c_j : |c_j| < 2^{k+1}$ and set $T_0 = 2^k$ 
+\item For all $i \in \{ 0, \dots, k \}$
+\begin{itemize}
+	\item For each coefficient $c_j$ for which the significance status is not known, encode the status with arithmetic coding as one of the following: 
+	\begin{itemize}
+		\item Top of the zerotree (coding for all the other coefficients in $Z_j$ can be omitted for this $i$);
+		\item Insignificant, but not the top of the zerotree;
+		\item Significant with a positive sign;
+		\item Significant with a negative sign.
+	\end{itemize}
+	\item For each significant coefficient $c_j$ with $|c_j| \ge T_{i-1}$, code $b_i(c_j)$ with arithmetic coding. For coefficients $c_j$ with $|c_j| < T_{i-1}$ the $b_i(c_j) = 1$ and thus coding of $b_i(c_j)$ can be omitted.
+\end{itemize}
+
+\end{itemize}
+
+\section{Set partitioning in hierarchical trees}
+
+The \emph{set partitioning in hierarchical trees} (SPIHT) algorithm presented by A. Said and W. Pearlman \cite{SPIHT} is an extension and different implementation of the ideas introduced in EZW. The SPIHT algorithm produces an embedded bit stream by storing significance maps and successive approximation information so compactly that it achieves without entropy coding the same MSE as EZW with entropy coding for the same BPP. By entropy coding the resulting bit stream, the compression efficiency is even better.
+
+\subsection{Coding bitplanes by sorting}
+
+If the thresholds $T_i$ are selected to be powers of two in the method of sequentially submitting better approximations of all the coefficients described in the chapter \ref{codecs/significancemaps}, the method equals to sending the bit-planes for the matrix of quantized absolute coefficient values. Because the thresholds are computed from the initial threshold, this is achieved by selecting $T_0$ so that there exists $m \in \mathcal{N} : T_0 = 2^m$. 
+
+When coding natural images, most bits sent by a bit-plane coding algorithm are insignificant zero-bits in the front of the first one-bit that occurs in the coefficients. If the location and the number of significant bits for each significant coefficient are known, only a small number of significant bits ($s_2, s_3, \dots$), after the first one-bit ($s_1 = 1$) in significant coefficients along with their signs must be coded. A good approximation of the coefficients would then be zero for the insignificant coefficients and the other coefficients could be calculated as
+\begin{equation}
+s (2^{M-1} + s_2 * 2^{M-2} + \dots + s_{M-m} 2^m + 0 + 2^{m-2} + 2^{m-3} + \dots +  2^0),
+\end{equation}
+where $s \in \{-1,1\}$ is the sign, $M$ is the number of significant bits, and $T=2^m$ is the threshold. The sub-threshold part $T(|c|/T-\lfloor |c|/T \rfloor)$ of the coefficient absolute value $|c|$ is approximated to be $\lfloor T*0.01111\dots_2 \rfloor$ instead of the more intuitive alternative $\lfloor T/2 \rfloor$, because the distribution of the coefficient values is centered around zero.
+
+Both the EZW and the SPIHT work basically in the same manner. They send the coefficient magnitudes, as measured by the number of their significant bits, by sorting the coefficients to the order of their magnitudes and sending the results of the comparisons done in sorting. If the decoder knows the number of coefficients with each magnitude, it can reconstruct the coefficient magnitudes by reversing the sorting process by using the received comparison results. An example of the \emph{coding of bit-planes by sorting} is illustrated in the Figure \ref{codecs/bitplanes}. 
+
+\begin{figure}
+\begin{center}
+\includegraphics[width=13cm]{codecs/bitplanes}
+\caption{An example of coding bit-planes by sending sorting decisions. The top-left matrix represents the bits of the original wavelet coefficients stored as absolute values with separate signs. Insignificant digits are grayed. The sorting information is created by sorting the coefficients by their magnitudes. One possible sorting result is illustrated on the bottom-left matrix. The magnitude comparisons made by the sorting algorithm together with the number of coefficients of each magnitude is used to reconstruct an approximation of the original coefficients as illustrated on top-right matrix. The sorting information for a given quantization level contains the information on where the coefficients significant on that level are located. Finally, the significant signs and unknown significant bits marked with question marks are added to the approximation illustrated by the bottom-right matrix.}
+\label{codecs/bitplanes}
+\end{center}
+\end{figure}
+
+\clearpage
+
+\subsection{List based sorting algorithm}
+
+The SPIHT sorting algorithm defines four sets of coefficients:
+\begin{itemize}
+\item $\mathcal{H}$ contains all the coefficients on the low frequency band of the octave-band decomposition: this is the same as all the coefficients of the band S in the Figure \ref{wavelet/mallatpyramid}.
+\item $\mathcal{O}_{i,j}$ is the set of four coefficients below the coefficient in the coordinates $(i,j)$ on the coefficient matrix: \[ \mathcal{O}_{i,j} = \{ c_{2i,2j}, c_{2i,2j+1}, c_{2i+1,2j}, c_{2i+1,2j+1} \}. \]
+\item $\mathcal{D}_{i,j}$ is the set of all coefficients below the coefficient in the coordinates $(i,j)$ on the coefficient matrix: \[ \mathcal{D}_{i,j} = \mathcal{O}_{i,j} \bigcup \{ c_{i',j'}  \textrm{ $|$ $ \exists i'',j'' : c_{i'',j''} \in \mathcal{D}_{i,j} \land c_{i',j'} \in \mathcal{O}_{i'',j''}$} \}. \]
+\item $\mathcal{L}_{i,j} = \mathcal{D}_{i,j} \setminus \mathcal{O}_{i,j}$.
+\end{itemize}
+
+The magnitude sorting algorithm in the SPIHT is based on maintaining three lists of coefficients: list of insignificant sets (LIS), list of insignificant points (LIP) and list of significant points (LSP). The algorithm then traverses through the coefficient matrix comparing significance of the coefficients to the thresholds $\{T_0, T_1, ... \}$. After going through the matrix for each threshold, refinement details (signs and successive approximation bits) are sent for each coefficient in the LSP list. 
+
+The SPIHT algorithm can be summarized as follows:
+ \begin{itemize}
+	\item Select $m$ for which all $c_j : |c_j| < T_0 = 2^m$.
+	\item Initialize lists: LSP $\leftarrow \emptyset$, LIP $\leftarrow \mathcal{H}$, LIS $\leftarrow 
+		\{ \mathcal{D}_{i,j} : \forall c_{i,j} \in \mathcal{H} \}$.
+	\item For all $i \in \{ 0, \dots, k-1 \}$
+	\begin{itemize}
+		\item For all $c_{i,j} \in \mathrm{LIP}: $ Send the result of $|c_{i,j}| \ge T_i$. 
+			If $|c_{i,j}| \ge T_i$ move $c_{i,j}$ from LIP to LSP and send the sign of $c_{i,j}$. 
+		\item For all $\mathcal{D}_{i,j} \in \mathrm{LIS}$:
+			\begin{itemize}
+				\item Send the result of test $(\forall c_{i',j'} \in D_{i,j} : c_{i',j'} < T_i)$. 
+					If the result is false:  
+					\begin{itemize}
+						\item For all $c_{i',j'} \in O_{i,j}$: Send the result of  
+							$ |c_{i',j'}| \ge T_i.$ If the result is true, send the sign of 
+							$c_{i',j'}$ and add the coefficient to LSP, otherwise, add
+							it to LIP.
+						\item Remove $\mathcal{D}_{i,j}$ from LIS.
+						\item If $\mathcal{L}_{i,j} \ne \emptyset$ add $\mathcal{L}_{i,j}$ to LIS.
+					\end{itemize}
+			\end{itemize}
+		\item For all $\mathcal{L}_{i,j} \in \mathrm{LIS}$:
+			\begin{itemize}
+				\item Send the result of the test $(\forall c_{i',j'} \in L_{i,j} : c_{i',j'} < T_i)$. 
+					If the result is false:  
+					\begin{itemize}
+						\item $\forall c_{i',j'} \in O_{i,j}$: Add $\mathcal{D}_{i',j'}$ to LIS.
+						\item Remove $\mathcal{L}_{i,j}$ from LIS.
+					\end{itemize}
+			\end{itemize}		
+		\item For all $c_{i,j} \in \mathrm{LSP}: $ if $|c_{i,j}| \ge T_{i-1}$ send the result of the comparison: 
+			\[ |c_{i,j}| - T_{i-1} \lfloor |c_{i,j}|/T_{i-1} \rfloor \ge T_i. \]
+	\end{itemize}
+\end{itemize}
+
+\section{Context based coding}
+
+The idea of the context based coding is to use already coded information available both in the decoder and encoder for predicting symbols that must be coded next. The use of context information can be applied to a wide range of coding applications and it has been used both in lossless image coding as well as in lossy coding algorithms. 
+
+% Seuraavaan kappaleeseen voisi laittaa lis viitteit joka vliin esimerkkin kaikista mainituista
+% eri tapauksista
+Context based prediction can be used for predicting the values to be coded, the distribution of values or both of these. If the values are predicted directly, the prediction results can be subtracted from the originals and the difference can then be coded. This gives a coding scheme which is commonly referred as \emph{prediction coding}. The context can also be used for classifying the values to different classes with similar properties. If the values in a class are statistically similar, the classes can be coded separately with an arithmetic coder using one statistical model for each class.
+
+An efficient implementation of \emph{context based wavelet coding} was introduced by C. Chrysafis and A. Ortega\cite{CA97,Cphd99} referred here as C/B. The basic idea of C/B is to quantize the octave-band decomposition using a scalar quantizer and then classify each coefficient to be coded using information from the surrounding already coded coefficients. The coefficients are coded with an arithmetic coder using the adaptive probability model selected by the classification for each coefficient. The compression performance of C/B is very good and in many cases better than SPIHT and EZW. 
+
+\subsection{Context classification}
+
+Context based wavelet coefficient classification is a function $C_i \to k$, where $k$ denotes the index of the coefficient class as defined by the context $C_i$. The context $C_i$ for coding the $i$:th coefficient $c_i$ consists of all the previously coded coefficients $\{ c_0, c_1, \dots,c_{i-1} \}$ that are already known by the decoder. This classification $C_i \to k$ can be used for selecting the probability distribution that is used for entropy coding the coefficient $c_i$.
+
+In practical implementations, $C_i$ might be too large to be processed efficiently for each coefficient. This is why the most context based systems only consider a close neighborhood of the predicted coefficient.  This smaller $J$-sized neighborhood $N_i$ for coefficient $c_i$ can be defined by mapping the index $i$ of the predicted context to a set of indexes $\{ n(i,j) \}$ of the coefficients belonging to the neighborhood as
+\begin{equation}
+N_i = \{ c_{n(i,j)} | 0 \le j < J \} \subseteq C_i.
+\end{equation}
+For example, C/B defines the context used for the classification as illustrated in the Figure \ref{codecs/cbcontext}. 
+\begin{figure}
+\begin{center}
+\includegraphics[width=6cm]{codecs/cbcontext}
+\caption{The context used by the C/B algorithm to classify the coefficient denoted with '?'. The neighboring coefficient positions that have been already coded and thus known by the decoder are enumerated from 
+0 to 12.}
+\label{codecs/cbcontext}
+\end{center}
+\end{figure}
+
+C/B uses scalar quantization when selecting the class for the context. First, an estimate $\hat{c}_i$ of the absolute value for coefficient $c_i$ is calculated as the weighted average of the context coefficients:
+\begin{equation}
+\hat{c}_i = \sum_{j=0}^{J} w_j | c_{n(i,j)} |,
+\end{equation}
+ where the weights $\{ w_j \}$ are specific to the different context positions. Then, the estimate $\hat{c}_i$ is quantized to calculate the class index $k$. Quantization is done by partitioning the estimate space to $K$ ranges that each correspond to the class with index $k \in [0,K-1)$ in a such way that $q_k \le \hat{c}_i < q_{k+1}$ when $\hat{c}_i$ belongs to class $k$. One class is assigned for each range in a such way that the ranges cover the estimate space fully:
+\begin{equation}
+\forall i: \hat{c}_i \in [0,\infty) = [q_0,q_1) \bigcup [q_1,q_2) \bigcup \cdots \bigcup [q_{K-1},\infty), 
+\end{equation}
+where $\forall k : q_k < q_{k+1} \land q_k \in \mathcal{Z}$ . In C/B, the quantization borders $\{ q_k \}$ are selected to model  $\hat{c}_i$ as an exponential random variable, but always allocating one class for zero predictions by selecting $q_0 = 0, q_1 = 1$.
+
+A context classifier based on the scalar quantization ignores the signs for the coefficients because \emph{sign prediction} of wavelet coefficients is hard to do reliably. It is possible to use context based methods also for predicting signs \cite{pdc}, but the results have not been very  encouraging.
+
+\subsection{Vector quantization of the context space}
+
+A general way of classifying context information is to use \emph{vector quantization} instead of scalar quantization. While in scalar quantization the one-dimensional estimate space is partitioned into ranges, in vector quantization the $J$-dimensional context space of all the contexts $\{N_i \}$ in the image is partitioned into $K$ clusters $\{ T_k | 0 \le k < K \} $, where $N_i \in T_k$ if and only if $c_i$ belongs to class $k$. Vector quantization can be used in many applications that require classification of complex data. In many cases the performance of vector quantization is very good when compared to application specific methods. 
+
+The most commonly used distance metric in vector quantization is the \emph{Euclidian distance}:
+\begin{equation}
+d(x,y) = \sqrt{ \sum_{j=0}^{J-1} ( x[j] - y[j] )^2 }.
+\end{equation}
+
+For each cluster $T_k$ a \emph{centroid} (mean vector) $m_k \in \mathcal{R}^J$ is defined as the cluster's representative item:
+\begin{equation}
+\label{codecs/centroids}
+m_k = \frac{1}{|T_k|} \sum_{N_i \in T_k} N_i.
+\end{equation}
+The partition is defined so that each vector $N_i$ is assigned to the cluster with centroid $m_k$ nearest to it:
+\begin{equation}
+\label{codecs/mapping}
+N_i \in T_k \Rightarrow \forall l \ne k : d(m_l,N_i) \ge d(m_k,N_i).
+\end{equation}
+
+\section{Code book generation for vector quantization}
+ 
+The partition of the space together with the representative items for each cluster is called a \emph{code book}. When a code book exists, mapping any vector to clusters is simple. If the vectors are coded by storing only the indexes of the clusters they belong to, the decoder can use the code book for approximating the coded vectors with the representative items of their clusters.  Finding an optimal partition for the context space is a hard optimization problem. In this section we define the problem and discuss two optimization techniques for finding solutions.  
+
+We define indices of the cluster for each context as $P = (P_0, P_1, \dots, P_{WH-1})$, where the number of contexts is determined by the dimensions  $W$ and $H$ of the coefficient matrix. One possible way of defining the partition of the context space is by centroids $M = (m_0, m_1, \dots, m_{K-1})$ of clusters.  The problem of finding optimal partitioning can then be defined as finding such a solution $ \omega^\star = (P,M)$ for the set of different contexts $\{ N_i | i \in [0,WH)\}$ that minimizes the given \emph{objective function} $e(\omega)$.  The most commonly used objective function is \emph{mean square error} (MSE) for the quantization:
+\begin{equation}
+e_{\mathrm{MSE}} (\omega) = \frac{1}{KWH} \sum_{i=0}^{WH-1} d(N_i,m_{p_i})^2
+\end{equation}
+
+The number of clusters $K$ in the partition is selected so that the classification is as good as possible, but at the same time the number of clusters is as small as possible. Usually each cluster has its own dynamic probability distribution that is used for encoding the coefficients whose context belongs to that cluster. If $K$ is too large, the number of coefficients per probability distribution is too small to adjust the probability distributions properly, which leads to inefficient entropy encoding. If the number of clusters is too small, there is not enough clusters available for the different types of contexts, which also leads to  inefficient entropy encoding. The good selection for $K$ depends on the application and the data and is often selected by hand. 
+
+\subsection{Clustering by k-means}
+
+The well-known \emph{k-means} algorithm is a
+simple and efficient technique for approximate  optimizing the clustering solution. This algorithm is also often referred as \emph{Generalized Lloyd algorithm} (GLA), \emph{Linde-Buzo-Gray algorithm}(LBG) and \emph{iterative self-organizing data analysis technique} (ISODATA) \cite{k-means,k-means2}. The algorithm improves the existing solution iteratively and thus needs an initial solution to begin with. The quality of the result thus depends on the quality of the initial solution. The k-means algorithm is often used as the final or an intermediate step for other more complicated clustering algorithms to guarantee that the result is locally optimal. 
+
+The k-means algorithm consists of repeatedly recalculating cluster centroids, until a local optimum is found.
+
+K-means algorithm:
+\begin{itemize}
+\item $\omega_0 \leftarrow $ given initial solution or a random solution of the clustering $(P,M)$;
+\item $i \leftarrow 0$
+\item While $i \le 1 \lor  e_{\mathrm{MSE}} (\omega_i) < e_{\mathrm{MSE}} (\omega_{i-1})$
+	\begin{itemize}
+	\item Calculate the new centroids $M = (m_0, m_1, \dots, m_{K-1})$ from mapping defined in $\omega_i$ as shown by equation \ref{codecs/centroids}.
+	\item Calculate a new context to cluster mapping $P = (P_0, P_1, \dots, P_{WH-1}) $ by assigning contexts $\{N_j | j \in [0,WH)\}$ to new centroids $M$ as  shown by equation (\ref{codecs/mapping}).
+	\item $i \leftarrow i+1$;
+	\item $\omega_i \leftarrow (P,M)$.
+	\end{itemize}
+\end{itemize}
+
+\subsection{Genetic algorithms}
+\label{genetic-algos}
+
+\emph{Genetic algorithms} \cite{ga1,ga2,ga3} are optimization  techniques  inspired by the evolutionary process in nature and they have been successfully applied to clustering \cite{juha-phd}. In genetic algorithms  solutions, often called the \emph{individuals}, can be seen as \emph{chromosomes} that consist of \emph{genes} corresponding to the features of the individual solutions. The simplest coding for genes is to use one gene to represent each bit in the binary representation of the solution, but in many applications it is more efficient to select a higher-level application-specific gene assignment.  Genetic algorithms iteratively produce \emph{generations} of solutions, where the overall goal is to find new generations that have at least one solution that is better than the best solution of the previous generations. 
+
+New solutions are produced by \emph{genetic operations}, which include \emph{selection}, \emph{crossover} and \emph{mutation}. Selection is used to preserve selected individuals between generations. It can preserve the best solutions, try to preserve needed dissimilarity in the next generation or be completely random. Crossover is an operation where two chromosomes are sliced to gene sequences that are combined to compose one or more new individuals. Mutation simulates random changes to genes in the chromosome.  
+
+An example of a simple genetic algorithm \cite{phd-juha} is defined as follows:
+\begin{itemize}
+\item $i \leftarrow 0$;
+\item Create the first generation $G_0$ of $S$ individual solutions.
+\item Repeat until a stopping condition is met
+	\begin{itemize}
+	\item Preserve $S_B$ surviving individuals from the previous generation $G_i$ to the new 
+		generation $G_{i+1}$.  
+	\item Select $(S-S_B)/S_\gamma$ pairs of individuals from $G_i$ to produce offspring, where $S_\gamma$ is the number of offspring produced by a single crossover. Add the offspring to new generation $G_{i+1}$;
+	\item Mutate some individuals in $G_{i+1}$;
+	\item $i \leftarrow i + 1 $;
+	\end{itemize}
+\item Output the best individual $\omega_{\mathrm{best}} \in G_i$.
+\end{itemize}
+The parameters of the above algorithm include the number of individuals preserved between generations ($S_B$), the size of generations ($S$), the number of individuals created by crossover operation ($S_\gamma$) and the selection of the genetic operations.
+
+Genetic algorithms can be applied to a clustering problem directly, but in many approaches they have been combined to a local optimization algorithm, such as k-means, for better performance \cite{ga-and-k-means-clustering}. Also the use of genetic algorithms is not limited to the optimization of the individual solutions: in algorithms with many parameters it is possible to use a genetic algorithm for the optimization of the parameter set to produce algorithms that are more efficient and easier to use. The \emph{Self-adaptive genetic algorithm} (SAGA) \cite{saga} shows that an excellent performance can be achieved by including optimization strategy parameters, such as crossover method, mutation probability and mutation noise range.

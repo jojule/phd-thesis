@@ -1,0 +1,131 @@
+%  Academic  Dissertation                                                                
+%  Coding of Wavelet-Transformed Images                                 
+%   Joonas Lehtinen, jole@jole.fi                                             
+%   Turku Centre for Computer Science                   
+
+\documentclass[11pt]{tucsdissertation}
+
+\setlength{\textheight}{200mm}
+\setlength{\textwidth}{132mm}
+
+% Packages used and relevant settings
+\usepackage{thumbpdf}
+\usepackage[pdftex]{graphicx}
+\DeclareGraphicsExtensions{.pdf,.png}
+
+\begin{document}
+
+% Cover page
+\title{Coding of Wavelet-\\Transformed Images}
+\author{Joonas Lehtinen}
+\tucsnumber{62}
+\isbn{952-12-1568-2}
+\maketitle
+\mbox{ }
+\thispagestyle{empty}
+\clearpage
+\setcounter{page}{1}
+\pagenumbering{roman}
+
+ % Inner cover                                                                 
+\thispagestyle{empty}
+\enlargethispage{0.5cm}
+\vspace*{4.5cm}
+\centerline{\LARGE\textbf{CODING OF}}
+\vspace*{0.5cm}\centerline{\LARGE\textbf{WAVELET-TRANSFORMED}}
+\vspace*{0.5cm}
+\centerline{\LARGE\textbf{IMAGES}}
+\vspace*{2cm}
+\centerline{\large\emph{by}}
+\vspace*{1cm}
+\centerline{\LARGE \emph{Joonas Lehtinen}}
+
+\vspace*{\fill} \centerline{\large ACADEMIC DISSERTATION}
+\bigskip
+\noindent
+{\large\emph{To be presented, with the permission of the Faculty of
+Mathematics and Natural Sciences of the University of Turku, for
+public criticism in the Auditorium of the Department of Information Technology
+on July 1, 2005, at 12 noon.}}
+
+\vspace{0.5cm}
+{\large
+\centerline{University of Turku}
+\centerline{Department of Information Technology}
+\centerline{Turku, Finland}
+\centerline{2005}
+}
+
+% Supervisors, Reviewers and Printing house information                       
+\newpage
+\enlargethispage{0.5cm}
+\begin{flushleft}
+\textbf{Supervised by}\\
+\vspace*{0.3cm}
+Professor Olli Nevalainen, Ph.D.\\
+Department of Information Technology\\
+University of Turku\\
+\vspace*{0.3cm}
+\vspace*{2cm}
+\textbf{Reviewed by}\\
+\vspace*{0.3cm}
+Professor Jussi Parkkinen, Ph.D.\\
+Department of Computer Science\\
+University of Joensuu\\
+\vspace*{0.3cm}
+and\\
+\vspace*{0.3cm}
+Professor Ioan Tabus, Ph.D.\\
+Signal Processing Laboratory\\
+Tampere University of Technology\\
+\vspace*{\fill}
+ISBN 952-12-1568-2\\
+ISSN 1239-1883\\
+Painosalama Oy\\
+Turku, Finland\\
+\end{flushleft}
+
+% Abstract                                                                    
+\input{abstract}
+
+% Acknowledgements                     
+\include{acknowledgements}
+
+% Contents                                                                    
+\cleardoublepage
+\pagestyle{plain}
+\tableofcontents
+
+% Chapters                                                                    
+\cleardoublepage
+\pagenumbering{arabic}
+\chapter{Introduction}
+\input{introduction}
+\chapter{Wavelet transforms}
+\input{wavelet}
+\chapter{Transform coding}
+\input{codecs}
+\chapter{Summary of publications}
+\input{pubsummary}
+\chapter{Conclusions}
+\input{conclusions}
+
+% Bibliography
+%\chapter*{References}
+\bibliographystyle{plain}
+\addtocontents{toc}{\protect\contentsline{chapter}{\numberline{}Bibliography}{\pageref{BIB}}{}}
+\renewcommand\bibname{References\label{BIB}}
+\bibliography{references}
+
+% Papers                                                                                         
+\chapter*{Publication reprints}
+\addtocontents{toc}{\protect\contentsline{chapter}{\numberline{}Publication reprints}{\pageref{PAPERS}}{}} \label{PAPERS}
+% ====================================================================
+%                 COMMENTED OUT FOR FASTER COMPILATION DURING EDITING
+% ====================================================================
+\input{papers}             
+% ====================================================================
+
+
+\end{document}
+

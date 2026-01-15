@@ -1,0 +1,17 @@
+
+% Abstract       
+                                                             
+\newpage
+\vspace*{50pt}
+\centerline{\huge \textbf{Abstract}}
+\vspace{20pt}
+
+Compression methods are widely used for reducing storage and enhancing transfer of digital images. By selectively discarding visually subtle details from images, it is possible to represent images with only a fraction of the bits required for the uncompressed images. The best lossy image compression methods currently used are based on \emph{quantization}, \emph{modeling} and \emph{entropy coding} of transformed images. 
+
+This thesis studies quantization and modeling of \emph{wavelet-transformed natural images}.  
+Usage of different quantization levels for the different regions of the image is discussed and a new \emph{variable quality image compression} method is introduced. The benefits of the variable quality image coding are demonstrated for coding of mammography images. The quantization of the transform coefficients is controlled in most of the lossy image coding algorithms by setting a limit to the size of the compressed image or by directly defining the magnitude of the quantifier. It is shown here how the \emph{distortion in the decompressed image can be used as the quantization criterion} and a new image coding algorithm that implements this criterion is introduced. 
+
+While a wavelet transformed image is encoded, both the coder and decoder know the values of the already encoded coefficients. The thesis studies how this coding context can be used for compression. It is shown that conventional prediction methods and scalar quantization can be used for modeling coefficients and introduce a new coding algorithm that \emph{predicts the number of significant bits in the coefficients from their context}. A general method of adaptively modeling probability distributions of encoded coefficients from a property vector calculated from the coefficient context is given. This method is based on \emph{vector quantization of the property vectors} and achieves excellent compression performance.  
+Forming high quality code books for vector quantization is studied. \emph{Self-adaptive genetic algorithms are used for the optimization of the code books} and a new model for \emph{parallelization} of the algorithm is introduced. The model allows efficient distribution of the optimization problem to multiple networked processors and flexible reconfiguration of the network topology.
+
+\vspace*{\fill}

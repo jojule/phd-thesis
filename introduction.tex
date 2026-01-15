@@ -1,0 +1,147 @@
+
+\section{Motivation}
+
+Digital images and video are rapidly replacing most analogue imaging technologies in all the phases of the imaging: production, transfer, consumption and storage. Even though the capacity of computers to store and transfer data has been exponentially growing as predicted by Moore's law
+\footnote{In 1965 Gordon Moore, co-founder of Intel, predicted that the number of transistors per square inch on integrated circuits will double yearly. The current expected rate of doubling the transistor density is once in 18 months. }, 
+in most imaging applications needs for  advanced image compression techniques are still increasing. Reasons for utilization of new compression technology vary from the possibility of using the computing capacity in enabling higher quality of images to the possibility of adding new application specific features into the compression techniques. 
+
+The most obvious reason for using compression when storing and transferring digital images and video is that the storage and bandwidth requirements for a compressed image data might be only a fraction of the requirements for the original contents.  Image compression has been one of the key technologies that have enabled digital television, distribution of video over Internet, high resolution digital cameras and digital archiving of medical images in hospitals. The challenges of image and video compression research are not limited to absolute storage and bandwidth savings. Often, modest computational complexity of the coding and decoding might be even more important for practical applications. While the image resolution grows, memory requirements of the compression algorithms might grow in such a way that it would limit the usage of compression techniques in embedded applications, such as high resolution printers and scanners. Many application specific features for compression algorithms are also currently inspected to make the compression algorithms to perform some tasks better than a general purpose algorithm would do or to guarantee that the quality of the images matches the required standards.
+
+From the above it is obvious that research of efficient compression methods is an important issue in the all fields that require storage and transfer of still images and video. In the present study we focus on compression of natural still images. The aim is to search for more efficient compression methods as well as provide more flexibility for selection of compression parameters. We restrict ourselves to lossy wavelet transform coding techniques \cite{vk:wavelet} due to their excellent compression performance. For other image compression techniques, see \cite{bb13966, medlossless,sayhood:datacompr}.
+
+\section{Introduction to transform coding}
+
+In this section a brief overview to transform coding of natural images is given. All the steps of the process are discussed, but only minimal details are given. An introduction to wavelet transforms is later given in Chapter \ref{wavelet} and techniques for coding the transformed data are discussed in Chapter \ref{codecs}.
+
+\subsection{Image representation}
+
+\emph{Spatial representation} of a digital image can be seen as a matrix of pixels (picture elements) where each pixel represents the average colour of the image on the area the pixel covers. In most applications, pixels are rectangular and evenly sized in all regions of the image. The \emph{spatial resolution} of the image is defined as the number of pixels per length unit, for example 150 dots per inch (DPI). Terms \emph{image resolution} and \emph{image size} are often used somewhat erroneously as synonyms to represent dimensions of the image in pixels.
+
+In black and white or grayscale images, pixel values represent the \emph{luminance} (brightness) of the pixels. Each luminance value is represented using a fixed number of bits, which is often referred as the \emph{luminance resolution}. This amounts typically 1, 2, 4, 8, 12 or 16 bits per pixel (BPP). On colour images, each pixel is represented by a set of values representing different components of the used color system. The commonly used color systems \cite{gw:iproc} include RGB, where the values represent the intensity of red, green  and blue light; YUV where values represent luminance and 2D coordinates on the \emph{chrominance} (color) plane; and CMYK, a subtractive color model often used in printing. Typical \emph{color resolutions} include 15, 16, 24 and 36 BPP, where each color component is expressed by 5, 6, 8 or 12 BPP. In image compression systems, different color components are often compressed separately as different grayscale images and they can be represented with different spatial resolutions. Because any grayscale image compression algorithm can be easily extended to include compression of color images, this dissertation does not discuss about compression of color images.
+
+Many signal processing applications require signal frequency information, which has lead to the development of different \emph{frequency representations} for the signal. When in the spatial domain, the image luminance is given as a function of location, whereas in the frequency domain representation, the amplitudes of the different \emph{frequency components} in the image are represented as a function of these frequencies. Thus the discrete image signal in spatial domain can be represented as a linear combination of all its frequency components. For example in the discrete Fourier transform \cite{bb14046}, a one-dimensional discrete signal $x[n]$ $(n \in \{0, 1, \dots, N-1\})$ can be represented as a linear combination of the frequency components defined by Fourier series:
+\begin{equation}
+x[n] = \frac{1}{N} \sum_{k=0}^{N-1} X[k] W_N^{-nk} ,
+\end{equation}
+where $X[k]$ $(k \in \{0, 1, \dots, N-1\})$ is the frequency representation of the signal and  $W_N = e^{-2 \pi \sqrt{-1} / N}$. 
+
+To produce the frequency representation of non-continuous signals, such as images, the signal is normally divided spatially to \emph{windows} of equal size. Each window is then individually transformed to the frequency domain, most often using the fast Fourier transform (FFT) \cite{bb13966} or the discrete cosine transform (DCT) \cite{AHMED:74,bb14008}. The typical size of the window in most DCT-based image and video compression techniques is $8 \times 8$ pixels. Because each window is processed separately, some image compression algorithms might fail to preserve signal continuity on window borders leading to visible blocking artifacts.
+
+The windowed frequency representation uses fixed sized spatial regions when analyzing the signal for different frequency components. In natural images, high frequency details tend to be spatially smaller than the low frequency details, which makes the analysis of different frequencies with equally sized filters inefficient. \emph{Multi-resolution representations} \cite{67254,Meyer92wavelets}  combine some features of frequency representation and spatial representation by analyzing spatially smaller regions of the image for high frequency components and larger regions for low frequency components. 
+
+The multi-resolution representation is usually formed by analyzing the signal with \emph{wavelet functions} \cite{graps:1995}. Wavelet functions are localized functions that have value of zero or very near to zero outside a bounded domain and average of zero. There exists many kinds of wavelet functions but unlike sine waves, most wavelets are irregular and asymmetric. 
+
+Representation of a \emph{video} builds on the image representation: the most trivial representation of a video sequence is just concatenation of the individual frame images in the video. Practical video formats might also include multiple audio tracks and subtitles that are synchronized with the video. Video compression algorithms commonly include features that benefit from the similarity of consecutive frames in the video by predicting some of the frames from the neighboring frames and only storing the prediction errors \cite{video-compression}. Even in those techniques, some of the frames are stored as separate images to make random access for the video stream possible. Moreover, fragments of the predicted frames or the prediction errors are often stored using conventional still image compression algorithms. The field of video compression can be seen as an extension of the still image compression. This dissertation does not include any video compression techniques, but we recognize that the algorithms presented for still image compression can be applied to video compression as well.
+
+\subsection{Image compression}
+
+The basic goal of the image compression is to find such a representation for an image that only a minimal number of bits is used. This both allows one to store more image data on a limited storage space as well as makes it possible to transfer images faster over a channel with limited bandwidth. The compression efficiency can be measured with the \emph{compression ratio} $R=S_{o}/S_{c}$, where $S_{c}$ is the size of the compressed representation of the image (in bits) and $S_{o} = WHB$, where $W$, $H$ and $B$ are the width, height and luminance resolution of the image (in bits). An even more used metric is bits per pixel (BPP), which is simply defined as $B_r = B/R$. 
+
+The image compression algorithms can be divided into two classes: \emph{lossless} and \emph{lossy}. If the image compression is completely reversible, it is said to be lossless. If the decompressed image is only an approximation of the original image, the compression is said to be
+lossy. Lossless image compression techniques achieve generally compression ratios in range $1$ - $5$ on natural images \cite{medlossless,clunie-lossless}, while lossy methods typically achieve several times better compression ratios. For example the compression ratio for a comic image on the page \pageref{calvin-image} is 1.8 when using lossless GIF \cite{sayhood:datacompr}  compression. Lossy compression techniques JPEG \cite{pm:jpeg} and SPIHT\cite{SPIHT} achieve compression ratios of 8 and 16 respectively with good image quality.
+
+Most lossy image compression methods are based on some kind of coding of the transformed and quantized (approximated) image representation. Generic compression and decompression processes are demonstrated in Figure \ref{intro/coder-structure}. First, the original spatial image is transformed to frequency or multi-resolution representation with a transform $T$. A part of the information is lost when quantizing the coefficients in the transformed image representation with a quantizer $Q$ in. The probability model of the quantized coefficients is created with a modeling algorithm $M$. The probability model approximates the frequencies of the coefficients in the coded image in  a such way that the model can be coded with as few bits as possible and at the same time is accurate enough to be used in encoding of the coefficients. Finally, the coefficients are coded with an entropy coder $E$ using the created model. The purpose of the entropy encoder is to code the quantized coefficients using as few bits as possible. Any of the four phases $T, Q, M, E$ can be combined together to achieve some application specific features or better compression performance. It is also possible to stream data through all the compression phases to save memory needed for buffering intermediate results \cite{Cphd99}.
+
+\begin{figure}[tbp]
+\begin{center}
+\includegraphics[width=13cm]{intro/coder-structure}
+
+\caption{ Structure of a general image compression algorithm. $T$ represents an image transform, $Q$ a quantizer, $M$ a modeling method and $E$ a entropy coder.}
+\label{intro/coder-structure}
+\end{center}
+\end{figure}
+
+Decoding of the image is done in the reverse order to the coding process. First, the entropy coded bits are decoded back to quantized coefficients using the same model that was used in the encoding phase. The model is either saved as (entropy coded) side information or dynamically generated from the decoded quantized coefficients while decoding. The quantized coefficients are then scaled to represent the original transformed image and finally an inverse transformation is used to get a decoded spatial domain image as a result. As with encoding, all the phases of the decoding might be combined and the data can be streamed through the phases. In symmetric algorithms decoding is  computationally equivalent to coding. In asymmetric algorithms modeling cost required in coding might be considerably higher than in decoding.
+
+The purpose of quantization is to remove unimportant details of the image in such a way that the compression ratio is optimal for the selected image quality. Scalar quantizers belong to the most simple type of quantizers: all transformed image coefficients are scaled with some constant $q$ to get the scaled coefficients $\lfloor qc_i \rfloor$, where $c_i$ are the original coefficients.
+
+ Vector quantization is a more general quantization method. There the signal $x$ of length $NK$ is divided to $N$ $K$-sized vectors $x_i = [x(iK), x(iK+1), \dots,x(iK+K-1)]^{\top}$ and the quantizer tries to find similar code vectors $c_j \in C$ to represent each $x_i$. The quantized image can be then represented with just $N$ indexes that identify the code vectors from $C$. The set $C$ is called code book. Construction of a code book is a hard problem, which limits the usage of the vector quantization in some applications. Moreover, both the coder and the decoder must use the same code book. Thus, either the code book must be submitted alongside the code vector indexes or a static code book must be used for all images.
+
+Most transform coding techniques could be turned into lossless methods by skipping the quantization step, provided that the transform itself is lossless. Still, many lossless image compression techniques \cite{LOCO-I,FELICS} do not rely on transforms, but code the image directly from its spatial representation. These kinds of lossless coding algorithms rely on \emph{prediction coding}, where the luminance of each image pixel is predicted from the values already known by the decoder. This allows both the coder and the decoder to make the same prediction for the pixel. If the prediction is good, coding only the prediction error can provide an efficient coding system.
+
+\subsection{Entropy coding}
+
+Entropy coding is a mapping $C$ from an $m$-sized alphabet $X = \{ x_i| 0 \le i < m\}$ to a set of  unique codewords $\{ c_i = C(x_i) |  0 \le i < m\}$, with the purpose of minimizing the size of the coded message. If the probability of symbol $x_i$ in the alphabet is $p(x_i)$, the \emph{expected length} (in bits) of the message composed of $n$ symbols coded with the mapping $C$ is:
+\begin{equation}
+R = n \sum_{i} p(x_i) l(C(x_i)),
+\end{equation}
+where $l(c_i)$ is the length (in bits) of the codeword $c_i$. It is required that the sequence of the codewords is \emph{uniquely decodable}: mapping $C$ must be reversible and no codeword is allowed to be a prefix to another codeword.  \emph{Entropy} \cite{information-theory} of an information source defines a lower bound for the message length
+\begin{equation}
+\label{entropy-constraint}
+H = - n \sum_i p(x_i) log_2(p(x_i))
+\end{equation}
+when the $p(x_i)n$ is the frequency of symbol $x_i$ in the message. 
+
+\emph{Huffman coding} \cite{huffman-coding,dynamic-huffman} provides a simple way of building binary codes with coding efficiency near the optimum as defined by the entropy. The code is built iteratively by selecting two symbols with the lowest probabilities and assigning them codes 0 and 1 for selecting between them. Then the two symbols are removed from the alphabet and replaced by one symbol the probability of which equals to the sum of the probabilities of the removed symbols. The process is then iterated until all the symbols have been assigned codes. This happens when the alphabet has reduced to a single symbol. The result of the process can be visualized with a decision tree that is used in decoding by reading the coded message one bit at a time and following the decisions on the tree as illustrated in the Figure \ref{intro/huffman}.
+
+ \begin{figure}[tbp]
+\begin{center}
+"ACDCCBCA" $\to$ 00101111010100 \\
+%\begin{tabular}{c|c|c|c}
+%$i$ & $x_i$ & $p(x_i)$ & $c(x_i)$ \\
+%\hline
+%0 & A & 0.25 & 00 \\
+%1 & B & 0.125 & 010 \\
+%2 & C & 0.5 & 1 \\
+%3 & D & 0.125 & 011 \\
+%\end{tabular}
+\includegraphics[width=8cm]{intro/huffman-tree}
+\caption{Huffman coding of message "ACDCCBCA" and corresponding decision tree for decoding.}
+\label{intro/huffman}
+\end{center}
+\end{figure}
+
+One limitation of the Huffman code and all other similar binary codes is that at least one bit is used to represent a symbol, which makes the coding of alphabets with very skewed probability distributions inefficient. More generally, only symbols $x_i$ for which 
+\begin{equation}
+\label{intro/huffman-constraint}
+log_2(1/p(x_i)) = \lfloor log_2(1/p(x_i)) \rfloor
+\end{equation}
+can have codes with optimal length in those systems. One way to overcome these limitations is to transform the original alphabet to another one where equation (\ref{intro/huffman-constraint}) holds better for the alphabet and use the new alphabet for generating Huffman-codes. This can be done by combining the letters of the original alphabet to longer words and adding the new words as letters to the new alphabet. 
+
+\emph{Arithmetic coding} \cite{arithmetic-coding} provides optimal compression performance as defined by the entropy equation (\ref{entropy-constraint}). The idea of the arithmetic coding is to represent the whole message with only one codeword so that its probability equals to the combined probability of all the symbols in the message. The coding process is illustrated in Figure \ref{intro/arithmetic-coding}. The length of the black region equals to the probability of the corresponding message. The message is finally coded as the shortest binary number that exists on the probability range corresponding to the message. For example, in the case of Figure \ref{intro/arithmetic-coding}, the probability of message "ACB" is $0.7 * 0.25 * 0.05 = 0.00875$ and thus the corresponding entropy for the message is $6.837$ bits. In the example the message is coded as "10101" using only five bits, but on average the code length equals to the entropy. In practical implementations of arithmetic coding the coder receives the message as a stream of symbols and updates the range for each symbol. In order to store the limits of the range with practical accuracy, the coder re-scales the range every time it has reduced to short enough and sends the bits corresponding to scalings to the output code stream.
+
+\begin{figure}[tb]
+\begin{center}
+\includegraphics[width=10cm]{intro/arithmetic-coding}
+\caption{Arithmetic coding process of message "ACB" to binary string "10101".}
+\label{intro/arithmetic-coding}
+\end{center}
+\end{figure}
+
+In many applications, the probability distribution of the alphabet varies highly in different parts of the coded message. For example in the message "AAAAAAABBBBBBB", the probabilities of A and B are both 0.5, but still it might be possible to code the message with less than one bit per symbol if the use of different probability distributions would be allowed in the different parts of the message. Because both the coder and the decoder must use the same probability distribution for the alphabet, sending a  distribution for a large alphabet to the decoder might be impractical in some applications. For these reasons, the use of a \emph{dynamically varying distribution} for the alphabet is often preferred to static probability model. This distribution is adaptively learned in the course of the coding process. Supporting such a dynamic probability model with Huffman coding is rather impractical, because the coding tables and decoding trees must be rebuilt at each update of the probability model. The arithmetic coding supports the use of a dynamic probability model very well, because the coder and decoder only have to know the cumulative probability for each symbol in the alphabet in order to be able to update the range limits. Speed-optimized versions of the arithmetic coding with dynamic probability distributions have been developed based on state automata, where each state represents one distribution. One of the most popular is the binary arithmetic coder named QM-coder that is currently  used in the JPEG image compression standard \cite{pm:jpeg}.
+
+\subsection{Image quality metrics}
+
+In lossy image compression the challenge is to represent the image using the minimal number of bits and at the same time to preserve the image quality as well as possible. The measurement of the compressed image size is trivial, but there exists no universal quality metric because the definition of quality depends on the application. In special fields, such as medical imaging, the image quality is measured as the impact it has to the diagnosis based on the image. In most medical applications the compression is required to be \emph{diagnostically lossless}: no such information is lost that the diagnosis made from the image could be disturbed. The goal of lossy image compression of natural images is often to preserve the overall \emph{visual quality} of the image as observed by humans. Unfortunately this definition of quality does not state the exact observation conditions for the image and on the other hand there exists no widely adopted procedure to easily do the required quantitative testing \cite{mannos74}. Objective quality measurement is an active field of research and new methods  \cite{pinson2004,leekwon2003} are developed for automated quality assessment. Such methods can provide a new basis for development of more efficient image and video compression methods in the future.
+
+In the image compression research literature the most popular distortion metric is the \emph{mean square error} (MSE) calculated as:
+\begin{equation}
+d_{\mathrm{MSE}}(u,\tilde{u}) = \frac{1}{HW}\sum_{x=0}^{W-1} \sum_{y=0}^{H-1} [u(x,y) - \tilde{u}(x,y)]^2,
+\end{equation} 
+where the functions $u$ and $\tilde{u}$ represent the original and decompressed $H \times W$ sized images, correspondingly. The MSE is commonly normalized to the dynamic range of the image and expressed on the logarithmic scale as the \emph{peak signal to noise ratio} (PSNR), which is defined as follows:
+\begin{equation}
+\mathrm{PSNR} (u,\tilde{u}) = 10 \log_{10} \frac{(2^{R_\mathrm{lum}}-1)^2}{d_{\mathrm{MSE}}(u,\tilde{u})} ,
+\end{equation} 
+ where $R_\mathrm{lum}$ is the luminance resolution of the image.
+
+More advanced distortion metrics have been developed that model the human visual system better than simple MSE \cite{bb7351,bb7352,bb7348}. When advanced distortion metrics are used in the design of image compression algorithms as their optimization criteria, they can have tremendous impact on the visual quality of the decompressed images. Unfortunately, many advanced distortion metrics are computationally unsuitable for image compression. Furthermore, PSNR is widely used in image compression literature and thus using it as optimization criteria for coding makes performance comparison of coding algorithms easier.  
+
+\subsection{Standards}
+
+Most practical applications of image and video compression techniques
+are based on widely accepted standards. New standards are usually created in a process where the best available ideas are collected from literature and adapted to form the base for the new standard. In the context of image and video compression, the most recognized standard organizations are \emph{Joint Photographic Experts Group} (JPEG), \emph{Joint Bi-level Image experts Group} JBIG and \emph{Moving Picture Experts Group} (MPEG).
+
+The \emph{ISO/IEC 10918-1} standard: "Digital compression and coding of continuous-tone still images" \cite{pm:jpeg}, commonly called "\emph{JPEG}", is the most widely adopted image compression standard. It is based on the quantization of DCT-transformed images with $8 \times 8$ transform block size. The quantized image coefficients are coded either using Huffman coding or QM-coder. The standard supports color images by compressing different color components of YUV color space separately and by scaling down the chrominance components spatially by the factor of two in both dimensions.
+
+The new standard \emph{ISO/IEC 15444-1:2000} developed by JPEG called "\emph{JPEG 2000} image coding system" \cite{jpeg2000book,jpeg2000overview} is a complete revision of the previous JPEG standard, and provides improved compression performance and an extensive list of advanced compression features. The new standard is based on wavelet image coding algorithm similar to the coding algorithms discussed in the chapter \ref{codecs}. JPEG 2000 is targeted to a wide range of image compression applications, including general still image coding, video coding, variable quality coding, volumetric imaging, document imaging and wireless applications. The core part of the standard was published in March 2002, but the other parts of the standard are still under development \cite{jpeg2000site}.
+
+\section{Outline of the thesis}
+
+This work is based on the following hypotheses: 1) Variable quality coding of wavelet transformed images can provide considerably better compression performance than conventional methods; 2) MSE can be used as a control criterion for wavelet image compression; 3) Both scalar and vector quantization of context information derived from wavelet coefficient neighbors can be used for efficient compression; and 4) Parallel processing can be effectively used in generation of code books for vector quantization.
+
+In this thesis we introduce four new algorithms for coding of wavelet transformed natural images. We show how the image quality can be controlled in embedded coding of images and introduce new effective implementations for zerotree based compression algorithms. We also show that it is possible to achieve good compression performance by a simple context based coefficient prediction method and how clustering methods can be applied efficiently for context based classification and prediction. In addition, we present a new state of the art clustering algorithm that supports parallel processing.
+
+This thesis is divided into two parts: introductive summary of the research and reprints of the publications. The idea is to first provide sufficient background information in the introductory part and then present the actual compression algorithms and the results on the reprints. 
+
+This chapter has given a brief introduction to the basic concepts of transform coding of grayscale images as well as motivation and outline for the thesis. The next chapter explains the wavelet transforms used in the algorithms presented. The third chapter provides a detailed overview on the transform coding process and discusses the algorithmic techniques used as basis for the work presented in the reprints. The fourth chapter provides an overview of the publications and finally the results are summarized in the chapter five.
+
